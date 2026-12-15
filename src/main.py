@@ -56,7 +56,6 @@ def export_df(df):
             feature = json.loads(geojson_str) 
         except json.JSONDecodeError:
             print(f"Ошибка парсинга GeoJSON в строке {idx}")
-            continue
         
         if 'properties' not in feature or feature['properties'] is None:
             feature['properties'] = {}
@@ -308,7 +307,7 @@ def get_tracks(period_days: int, min_distance_meters: int) -> list[tuple[float, 
         files_processed += 1
     if not all_points:
         logger.error("Не найдено треков для построения карты (период: %s дней)", period_days)
-        raise ValueError("Не найдено треков для построения карты!")
+        # raise ValueError("Не найдено треков для построения карты!")e
     logger.info("Собрано %s точек из %s GPX-файлов", "{:,}".format(len(all_points)), files_processed)
     return all_points
 
@@ -521,8 +520,12 @@ def create_heatmap(
         gradient=HEATMAP_GRADIENT,
         blur=1,
     )
-    center = (sum(p[0] for p in points) / len(points),
+    try:
+        center = (sum(p[0] for p in points) / len(points),
                   sum(p[1] for p in points) / len(points))
+    except ZeroDivisionError:
+        logger.error("There are no tracks for the map there")
+        center = 55.7558, 37.6176
     logger.debug("Центр карты рассчитан: lat=%.6f lon=%.6f", center[0], center[1])
     create_map_general(output_file, title_file, heat_layer, zoom_max, center)
     
